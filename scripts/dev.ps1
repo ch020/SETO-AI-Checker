@@ -8,11 +8,11 @@ Push-Location $composeDir
 
 switch ($cmd) {
     "up" {
-        docker compose up -d
+        docker compose up -d --remove-orphans
         Write-Host "`nAPI: http://localhost:8000 (try /healthz)`n" -ForegroundColor Green
     }
     "down" {
-        docker compose down
+        docker compose down --remove-orphans
     }
     "logs" {
         docker compose logs -f
