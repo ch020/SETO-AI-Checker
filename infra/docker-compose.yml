@@ -2,7 +2,7 @@ services:
   api:
     build:
       context: ../backend/api
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.api
     container_name: seto_api
     env_file:
       - ../.env
@@ -58,7 +58,7 @@ services:
   worker:
     build:
       context: ../backend/api
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.worker
     container_name: seto_worker
     env_file:
       - ../.env
@@ -69,21 +69,18 @@ services:
       - languagetool
     volumes:
       - ../backend/api:/app
-    command: >
-      bash -lc "celery -A app.celery_app.celery_app worker --loglevel=INFO --concurrency=1"
+      - hf_cache:/root/.cache/huggingface
     restart: unless-stopped
 
   beat:
     build:
       context: ../backend/api
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.worker
     container_name: seto_beat
     env_file:
       - ../.env
     depends_on:
       - redis
-      - postgres
-      - minio
     volumes:
       - ../backend/api:/app
     command: >
@@ -91,7 +88,7 @@ services:
     restart: unless-stopped
 
   languagetool:
-    image: languagetool/languagetool:latest
+    image: silviof/docker-languagetool:latest
     container_name: seto_languagetool
     ports:
       - "8010:8010"  # API at /v2/check
@@ -101,3 +98,4 @@ volumes:
   pgdata:
   api_cache:
   minio_data:
+  hf_cache:

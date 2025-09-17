@@ -9,8 +9,11 @@ from .db import SessionLocal
 from . import models
 from . import storage
 from .text_extract import extract_text
+from .pii import detect_and_redact
+from .websearch import search_web_for_text
+from .ai_signal import analyze_ai_style
 
-def _lt_check(text: str) -> int:
+def _lt_check(text: str, lang: str) -> int:
     """Call LanguageTool HTTP API (/v2/check). Returns total matches (issues)."""
     total = 0
     url = settings.languagetool_url.rstrip("/") + "/v2/check"
@@ -23,7 +26,7 @@ def _lt_check(text: str) -> int:
         for c in chunks:
             if not c.strip():
                 continue
-            data = {"language": "en-GB", "text": c}
+            data = {"language": lang, "text": c}
             r = client.post(url, data=data, headers=headers)
             r.raise_for_status()
             js = r.json()
@@ -45,14 +48,21 @@ def run_analysis(self, analysis_id: int):
         raw = storage.get_bytes(doc.storage_key)
         text, word_count = extract_text(doc.original_filename, doc.mime, raw)
 
+        cfg = {}
+        if analysis.config_json:
+            try:
+                cfg = json.loads(analysis.config_json)
+            except Exception:
+                cfg = {}
+
+        lang = cfg.get("lt_language") or settings.lt_language
+
         # LanguageTool (may take a few seconds for server warm-up)
         try:
-            lt_issues = _lt_check(text[:120000])
-        except Exception as e:
-            lt_issues = -1
-            lt_error = str(e)
-        else:
+            lt_issues = _lt_check(text[:120000], lang=lang)
             lt_error = None
+        except Exception as e:
+            lt_issues, lt_error = -1, str(e)
 
         from textstat import (
             flesch_reading_ease, smog_index, coleman_liau_index,
@@ -62,6 +72,7 @@ def run_analysis(self, analysis_id: int):
 
         metrics = {
             "word_count": word_count,
+            "lt_language": lang,
             "lt_issues": lt_issues,
             "readability": {
                 "flesch_reading_ease": flesch_reading_ease(text),
@@ -77,6 +88,34 @@ def run_analysis(self, analysis_id: int):
         }
         if lt_error:
             metrics["lt_error"] = lt_error
+
+        if cfg.get("pii", False):
+            cap = settings.pii_max_chars
+            pii_text = text[:cap]
+            pii_res = detect_and_redact(pii_text)
+
+            # Save a redacted artifact to storage (full redacted text)
+            redacted_full = pii_res.get("redacted_text", "")
+            redacted_key = None
+            if redacted_full:
+                redacted_key = f"u/{doc.user_id}/doc_{doc.id}/redacted.txt"
+                storage.put_bytes(redacted_key, redacted_full.encode("utf-8"), content_type="text/plain")
+
+            metrics["pii"] = {
+                "counts": pii_res.get("counts", {}),
+                "total_detections": pii_res.get("total_detections", 0),
+                "redacted_preview": (redacted_full[:500] + ("…" if len(redacted_full) > 500 else "")) if redacted_full else "",
+                "redacted_key": redacted_key,
+                "capped_at_chars": cap,
+            }
+
+        if cfg.get("web", False):
+            web_res = search_web_for_text(text[:120000])
+            metrics["web_overlap"] = web_res
+
+        if cfg.get("ai", True):
+            ai_res = analyze_ai_style(text)
+            metrics["ai_style"] = ai_res
 
         analysis.scores_json = json.dumps(metrics)
         analysis.status = "done"

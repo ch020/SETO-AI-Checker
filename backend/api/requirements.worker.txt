@@ -1,0 +1,17 @@
+pydantic-settings==2.10.1
+SQLAlchemy==2.0.43
+psycopg2-binary==2.9.10
+httpx==0.28.1
+boto3==1.40.31
+redis==6.4.0
+celery==5.5.3
+textstat==0.7.10
+spacy==3.8.7
+presidio_analyzer==2.2.360
+presidio_anonymizer==2.2.360
+tavily-python==0.7.12
+transformers==4.56.1
+torch==2.8.0
+pdfminer.six==20250506
+python-docx==1.2.0
+filetype==1.2.0

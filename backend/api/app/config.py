@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     base_url: str = "http://localhost:8000"
     frontend_base_url: str = "http://localhost:5173"
 
+    # Analysis services
+    languagetool_url: str = "http://languagetool:8010"
+    lt_language: str = "en-GB"  # <— can be overridden by LT_LANGUAGE
+
     # Storage (S3-compatible: MinIO dev, R2 prod)
     s3_endpoint: str = "http://minio:9000"
     s3_region: str = "us-east-1"
@@ -38,6 +42,25 @@ class Settings(BaseSettings):
 
     # Retention
     retention_days: int = 30
+
+    # Web search
+    web_search_provider: str = "tavily"
+    tavily_api_key: str = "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"
+    web_search_max_queries: int = 5
+    web_search_results_per_query: int = 3
+    web_search_timeout: int = 20
+
+    # AI detection
+    ai_detect_enabled: bool = True
+    ai_model_name: str = "distilgpt2"
+    ai_window_chars: int = 800
+    ai_window_stride: int = 400
+    ai_ppl_threshold: float = 25.0
+    ai_max_chars: int = 120000
+
+    # PII defaults
+    pii_default_enabled: bool = False
+    pii_max_chars: int = 60000  # cap to protect runtime/memory
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

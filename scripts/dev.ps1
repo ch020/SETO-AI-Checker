@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("up","down","logs","rebuild")]
+    [ValidateSet("up","down","logs","rebuild","rebuild-all")]
     [string]$cmd = "up"
 )
 
@@ -18,8 +18,12 @@ switch ($cmd) {
         docker compose logs -f
     }
     "rebuild" {
-        docker compose build --no-cache
+        docker compose build
         docker compose up -d
+    }
+    "rebuild-all" {
+        docker compose build --no-cache
+        docker compose up -d --remove-orphans
     }
 }
 
