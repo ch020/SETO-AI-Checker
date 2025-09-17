@@ -2,13 +2,30 @@ FROM python:3.10-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TRANSFORMERS_CACHE=/root/.cache/huggingface
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libcairo2 \
+    libgdk-pixbuf-2.0-0 \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libpangoft2-1.0-0 \
+    libharfbuzz0b \
+    libfribidi0 \
+    libfreetype6 \
+    libffi8 \
+    libxml2 \
+    libxslt1.1 \
+    libjpeg62-turbo \
+    libpng16-16 \
+    shared-mime-info \
+    fonts-dejavu \
  && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.worker.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
-# spaCy model (needed by Presidio)
+# Copy everything first so the reqs file is definitely in /app
+COPY . /app
+# (optional) RUN ls -la /app
+
+RUN pip install --no-cache-dir -r /app/requirements.worker.txt
 RUN python -m spacy download en_core_web_sm
 
-COPY . /app
-CMD ["bash", "-lc", "celery -A app.celery_app.celery_app worker --loglevel=INFO --concurrency=1"]
+CMD ["bash","-lc","celery -A app.celery_app.celery_app worker --loglevel=INFO --concurrency=1"]

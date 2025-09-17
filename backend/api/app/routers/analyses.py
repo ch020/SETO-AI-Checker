@@ -6,6 +6,7 @@ import json
 from ..deps import get_db, get_current_user
 from .. import models, schemas
 from ..celery_app import celery_app
+from ..storage import presign_url
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
 
@@ -53,14 +54,20 @@ def start_analysis(
     db.add(a); db.commit(); db.refresh(a)
 
     # enqueue
-    celery_app.send_task("run_analysis", args=[a.id])
+    celery_app.send_task("run_analysis", args=[a.id], queue="celery")
     return a
 
 @router.get("/{analysis_id}", response_model=schemas.AnalysisDetailOut)
 def get_analysis(analysis_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
     a = db.get(models.Analysis, analysis_id)
+
     if not a or a.document.user_id != user.id:
         raise HTTPException(status_code=404, detail="Analysis not found")
+
+    payload = (json.loads(a.scores_json) if a.scores_json else None)
+    if payload and payload.get("report_key"):
+        payload["report_url"] = presign_url(payload["report_key"], expires=600)
+
     return schemas.AnalysisDetailOut(
         id=a.id,
         document_id=a.document_id,
@@ -68,7 +75,7 @@ def get_analysis(analysis_id: int, user=Depends(get_current_user), db: Session =
         created_at=a.created_at,
         started_at=a.started_at,
         completed_at=a.completed_at,
-        scores_json=(json.loads(a.scores_json) if a.scores_json else None),
+        scores_json=payload,
         error=a.error,
     )
 

@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>{{ app_name }} — Analysis Report</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body { font-family: "DejaVu Sans", Arial, sans-serif; color:#1b1f23; }
+    h1,h2,h3 { margin: 0 0 6px 0; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 16px; margin-top: 16px; }
+    p,li,td,th { font-size: 12px; line-height: 1.5; }
+    .muted { color:#6b7280; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:12px; background:#f3f4f6; font-size:11px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { border:1px solid #e5e7eb; border-radius:12px; padding:12px; }
+    .kpi { font-size: 28px; font-weight:700; }
+    .small { font-size: 11px; }
+    table { border-collapse: collapse; width: 100%; }
+    th,td { border:1px solid #e5e7eb; padding:6px; text-align:left; vertical-align:top; }
+    .disclaimer { border-left:4px solid #f59e0b; background:#fff7ed; padding:8px 12px; border-radius:8px; }
+    .center { text-align:center; }
+    .imgbox { text-align:center; padding:6px; }
+  </style>
+</head>
+<body>
+
+  <h1>{{ app_name }} — Document Quality Report</h1>
+  <p class="muted">User: {{ user.discord_username or user.discord_id }} · Document: {{ doc.original_filename }} · Generated: {{ generated_at }}</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Summary</h2>
+      <p><span class="pill">Words</span> {{ metrics.word_count or 0 }}</p>
+      {% if metrics.lt_language %}<p><span class="pill">Dialect</span> {{ metrics.lt_language }}</p>{% endif %}
+      {% if ai.overall_percent is not none %}
+        <p><span class="pill">AI-style Signal</span> <strong>{{ ai.overall_percent }}%</strong> ({{ ai.confidence }} confidence)</p>
+      {% endif %}
+      {% if web.sources %}
+        <p><span class="pill">Web Overlap</span> Found {{ web.sources|length }} potential sources.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h2>Gauges</h2>
+      <div class="grid">
+        <div class="imgbox"><img src="{{ imgs.ai_gauge }}" width="220"/></div>
+        <div class="imgbox"><img src="{{ imgs.readability_bar }}" width="220"/></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Spelling & Grammar</h2>
+    {% if metrics.lt_error %}
+      <p class="muted">LanguageTool error: {{ metrics.lt_error }}</p>
+    {% endif %}
+    <p class="kpi">{{ metrics.lt_issues if metrics.lt_issues is not none else "–" }}</p>
+    <p class="small muted">Total issues detected by LanguageTool (all categories).</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Readability</h2>
+      <div class="imgbox"><img src="{{ imgs.readability_radar }}" width="260"/></div>
+      <table>
+        {% for k,v in metrics.readability.items() %}
+        <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="card">
+      <h2>PII Summary</h2>
+      {% if pii %}
+        <p>Total detections: <strong>{{ pii.total_detections }}</strong></p>
+        <div class="imgbox"><img src="{{ imgs.pii_bar }}" width="260"/></div>
+        <p class="small muted">Preview (masked):</p>
+        <p class="small">{{ pii.redacted_preview }}</p>
+      {% else %}
+        <p class="muted">PII scan not enabled for this run.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Web Overlap (signals)</h2>
+    {% if web.sources %}
+      <table>
+        <tr><th>Score</th><th>Title</th><th>URL</th></tr>
+        {% for s in web.sources %}
+          <tr>
+            <td>{{ '%.2f'|format(s.best_score) }}</td>
+            <td>{{ s.title or '—' }}</td>
+            <td class="small">{{ s.url }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+      <p class="small muted">Top queries used: {{ web.queries|join("; ") }}</p>
+    {% else %}
+      <p class="muted">No significant web overlap signals (or web check disabled).</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>AI-style Excerpts (heuristic)</h2>
+    {% if ai.spans %}
+      <ol>
+        {% for sp in ai.spans %}
+          <li>
+            <div class="small muted">Perplexity: {{ '%.1f'|format(sp.perplexity) }}</div>
+            <div>{{ sp.excerpt }}</div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="muted">No suspicious spans flagged (or AI check disabled).</p>
+    {% endif %}
+    <div class="disclaimer small">
+      This AI-style indicator is a heuristic signal (perplexity-based) and not a definitive detector.
+      It may be incorrect, especially after editing or paraphrasing. Use alongside human judgement.
+    </div>
+  </div>
+
+</body>
+</html>

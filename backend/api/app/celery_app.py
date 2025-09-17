@@ -5,7 +5,6 @@ celery_app = Celery(
     "seto",
     broker=settings.redis_url,
     backend=settings.redis_url,
-    include=["app.tasks"],
 )
 
 celery_app.conf.update(
@@ -14,4 +13,8 @@ celery_app.conf.update(
     accept_content=["json"],
     timezone="UTC",
     enable_utc=True,
+    broker_connection_retry_on_startup=True,
+    task_default_queue="celery"
 )
+
+celery_app.autodiscover_tasks(["app"])

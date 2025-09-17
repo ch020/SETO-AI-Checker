@@ -12,6 +12,7 @@ from .text_extract import extract_text
 from .pii import detect_and_redact
 from .websearch import search_web_for_text
 from .ai_signal import analyze_ai_style
+from .report import build_pdf
 
 def _lt_check(text: str, lang: str) -> int:
     """Call LanguageTool HTTP API (/v2/check). Returns total matches (issues)."""
@@ -33,7 +34,7 @@ def _lt_check(text: str, lang: str) -> int:
             total += len(js.get("matches", []))
     return total
 
-@celery_app.task(bind=True, name="run_analysis")
+@celery_app.task(bind=True, name="run_analysis", queue="celery")
 def run_analysis(self, analysis_id: int):
     db: Session = SessionLocal()
     try:
@@ -116,6 +117,18 @@ def run_analysis(self, analysis_id: int):
         if cfg.get("ai", True):
             ai_res = analyze_ai_style(text)
             metrics["ai_style"] = ai_res
+
+        try:
+            pdf_bytes = build_pdf(
+                analysis={"metrics": metrics},
+                user={"discord_username": doc.user.discord_username, "discord_id": doc.user.discord_id},
+                doc={"original_filename": doc.original_filename}
+            )
+            report_key = f"u/{doc.user_id}/doc_{doc.id}/analysis_{analysis.id}.pdf"
+            storage.put_bytes(report_key, pdf_bytes, content_type="application/pdf")
+            metrics["report_key"] = report_key
+        except Exception as e:
+            metrics["report_error"] = str(e)
 
         analysis.scores_json = json.dumps(metrics)
         analysis.status = "done"
