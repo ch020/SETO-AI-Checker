@@ -7,7 +7,7 @@ class UserOut(BaseModel):
     id: int
     discord_id: str | None = None
     discord_username: str | None = None
-    is_admin: bool
+    is_admin: bool = False
 
     class Config:
         from_attributes = True

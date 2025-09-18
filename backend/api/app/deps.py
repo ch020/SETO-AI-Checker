@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status, Header
 from sqlalchemy.orm import Session
 from .db import SessionLocal
 from . import models
@@ -11,7 +11,19 @@ def get_db():
     finally:
         db.close()
 
-def get_current_user(request: Request, db: Session = Depends(get_db)) -> models.User:
+def get_current_user(
+        request: Request,
+        db: Session = Depends(get_db),
+        x_seto_bot: str | None = Header(None, alias="X-Seto-Bot"),
+        x_discord_id: str | None = Header(None, alias="X-Discord-Id"),
+) -> models.User:
+    if x_seto_bot and x_seto_bot == settings.bot_shared_secret and x_discord_id:
+        user = db.query(models.User).filter(models.User.discord_id == x_discord_id).first()
+        if not user:
+            user = models.User(discord_id=x_discord_id, discord_username=None)
+            db.add(user); db.commit(); db.refresh(user)
+        return user
+
     uid = request.session.get("user_id")
     if not uid:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")

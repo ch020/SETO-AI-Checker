@@ -94,6 +94,35 @@ services:
       - "8010:8010"  # API at /v2/check
     restart: unless-stopped
 
+  bot:
+    build:
+      context: ../backend/bot
+      dockerfile: Dockerfile.bot
+    container_name: seto_bot
+    env_file:
+      - ../.env
+    environment:
+      - API_BASE_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  frontend:
+    image: node:20-alpine
+    container_name: seto_frontend
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../frontend:/app
+    environment:
+      - VITE_API_BASE=http://localhost:8000
+      - VITE_DISCORD_LOGIN=http://localhost:8000/auth/discord/login
+    depends_on:
+      - api
+    restart: unless-stopped
+
 volumes:
   pgdata:
   api_cache:

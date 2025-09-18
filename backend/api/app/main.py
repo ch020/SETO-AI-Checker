@@ -21,7 +21,8 @@ app.add_middleware(SessionMiddleware, secret_key=settings.session_secret, max_ag
 # CORS (dev liberal)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[settings.frontend_base_url, "http://localhost:5173"],  # dev
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

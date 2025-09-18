@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     pii_default_enabled: bool = False
     pii_max_chars: int = 60000  # cap to protect runtime/memory
 
+    # Bot service auth
+    bot_shared_secret: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()
