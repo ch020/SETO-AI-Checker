@@ -42,7 +42,7 @@ async def _upload_and_analyze(
         params = {"pii": str(pii).lower(), "web": str(web).lower(), "ai": str(ai).lower()}
         if dialect: params["dialect"] = dialect
         r2 = await client.post(f"{API_BASE}/analyses/start/{doc_id}", headers=_headers(interaction.user), params=params)
-        if r2.status_code != 402:
+        if r2.status_code == 402:
             return await interaction.followup.send(f"You don't have enough tokens. Please purchase in the portal.", ephemeral=True)
         if r2.status_code != 200:
             return await interaction.followup.send(f"Start failed: {r2.text}", ephemeral=True)

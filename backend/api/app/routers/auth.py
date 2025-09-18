@@ -62,7 +62,7 @@ async def discord_callback(request: Request, db: Session = Depends(get_db)):
     request.session["discord_id"] = user.discord_id
 
     # Redirect to a minimal landing (frontend later)
-    return RedirectResponse(url=f"{settings.base_url}/auth/me")
+    return RedirectResponse(url=f"{settings.frontend_base_url}")
 
 @router.get("/logout")
 def logout(request: Request):

@@ -36,8 +36,8 @@ def create_checkout_session(
             },
             "quantity": 1,
         }],
-        success_url=f"{settings.base_url}/payment/success?sid={{CHECKOUT_SESSION_ID}}",
-        cancel_url=f"{settings.base_url}/payment/cancelled",
+        success_url=f"{settings.frontend_base_url}/payment/success?sid={{CHECKOUT_SESSION_ID}}",
+        cancel_url=f"{settings.frontend_base_url}/payment/cancelled",
         metadata={"user_id": str(user.id), "tokens": str(p["tokens"])},
     )
     return {"checkout_url": session.url}

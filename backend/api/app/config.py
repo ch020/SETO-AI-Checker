@@ -10,12 +10,12 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
 
     # Discord OAuth
-    discord_client_id: str = "1368622711596646400"
-    discord_client_secret: str = "e-XQj7135CFoxhU3gj0Z1by6UVnvOVXQ"
+    discord_client_id: str = ""
+    discord_client_secret: str = ""
     discord_redirect_uri: str = "http://localhost:8000/auth/discord/callback"
 
     # Sessions
-    session_secret: str = "change_me"
+    session_secret: str = ""
 
     # Admin
     admin_discord_ids: str = "cha020"
@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     # Web search
     web_search_provider: str = "tavily"
-    tavily_api_key: str = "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"
+    tavily_api_key: str = ""
     web_search_max_queries: int = 5
     web_search_results_per_query: int = 3
     web_search_timeout: int = 20
